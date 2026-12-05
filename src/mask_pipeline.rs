@@ -11,7 +11,7 @@ use bevy::{
 use bevy_render::{
     batching::{
         GetBatchData, GetFullBatchData,
-        gpu_preprocessing::{IndirectParametersCpuMetadata, UntypedPhaseIndirectParametersBuffers},
+        gpu_preprocessing::{IndirectParametersMetadata, UntypedPhaseIndirectParametersBuffers},
     },
     mesh::{RenderMesh, allocator::MeshAllocator},
     render_asset::RenderAssets,
@@ -85,6 +85,7 @@ impl SpecializedMeshPipeline for MeshMaskPipeline {
                     write_mask: ColorWrites::ALL,
                 }),
             ],
+	    constants: vec![],
         });
 
         descriptor.depth_stencil = Some(DepthStencilState {
@@ -164,6 +165,7 @@ impl GetBatchData for MeshMaskPipeline {
                 current_skin_index,
                 None,
                 Some(mesh_instance.tag()),
+		None,
             ),
             Some((outline.clone(), mesh_instance.mesh_asset_id())),
         ))
@@ -227,6 +229,7 @@ impl GetFullBatchData for MeshMaskPipeline {
             current_skin_index,
             None,
             Some(mesh_instance.tag()),
+	    None,
         ))
     }
 
@@ -255,12 +258,13 @@ impl GetFullBatchData for MeshMaskPipeline {
         phase_indirect_parameters_buffers: &mut UntypedPhaseIndirectParametersBuffers,
         indirect_parameters_offset: u32,
     ) {
-        let indirect_parameters = IndirectParametersCpuMetadata {
+        let indirect_parameters = IndirectParametersMetadata {
             base_output_index,
             batch_set_index: match batch_set_index {
                 Some(batch_set_index) => u32::from(batch_set_index),
                 None => !0,
             },
+	    ..default()
         };
 
         if indexed {
