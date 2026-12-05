@@ -13,11 +13,11 @@ exclude = [".github/", "assets/"]
 readme = "README.md"
 
 [dependencies]
-bevy = { version = "0.19.0", features = ["webgpu"] }
-bevy_render = "0.19.0"
+bevy = { version = "0.20.0", features = ["webgpu"] }
+bevy_render = "0.20.0"
 rand = "0.9"
 tracing = "0.1"
-wgpu-types = "29"
+wgpu-types = "30"
 bytemuck = "1"
 nonmax = "0.5"
 

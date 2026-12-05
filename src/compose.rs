@@ -100,6 +100,7 @@ impl FromWorld for ComposeOutputPipeline {
                         blend: None,
                         write_mask: ColorWrites::ALL,
                     })],
+		    constants: vec![],
                 }),
                 primitive: PrimitiveState::default(),
                 depth_stencil: None,

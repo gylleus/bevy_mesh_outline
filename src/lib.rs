@@ -11,13 +11,10 @@ mod uniforms;
 mod view;
 
 use bevy::{
-    core_pipeline::{Core3d, Core3dSystems, core_3d::main_transparent_pass_3d},
-    math::{Affine3, Affine3Ext},
-    pbr::{
+    app::AppLabel, core_pipeline::{Core3d, Core3dSystems, core_3d::main_transparent_pass_3d}, math::{Affine3, Affine3Ext}, pbr::{
         DrawMesh, MeshPipelineSystems, SetMeshBindGroup, SetMeshViewBindGroup,
         SetMeshViewBindingArrayBindGroup, extract_skins,
-    },
-    prelude::*,
+    }, prelude::*,
 };
 use bevy_render::{
     Extract, Render, RenderApp, RenderDebugFlags, RenderStartup, RenderSystems,
@@ -83,7 +80,7 @@ impl Plugin for MeshOutlinePlugin {
             )
             .add_systems(
                 ExtractSchedule,
-                (update_views, extract_outlines_to_resource).after(extract_skins),
+                (update_views, extract_outlines_to_resource::<RenderApp>).after(extract_skins),
             )
             .add_systems(
                 Render,
@@ -125,6 +122,7 @@ impl Plugin for MeshOutlinePlugin {
 /// Marker component for enabling a 3D camera to render mesh outlines.
 #[derive(Debug, Component, Reflect, Clone, ExtractComponent)]
 #[reflect(Component)]
+#[extract_app(RenderApp)]
 pub struct OutlineCamera;
 
 /// Adds a mesh outline effect to entity.
@@ -172,11 +170,11 @@ pub struct ExtractedOutline {
 
 // Ties the extracted `Target` to the source component's lifecycle: removing
 // `MeshOutline` removes its `ExtractedOutline` from the render world.
-impl SyncComponent for MeshOutline {
+impl<L: AppLabel> SyncComponent<L> for MeshOutline {
     type Target = ExtractedOutline;
 }
 
-impl ExtractComponent for MeshOutline {
+impl<L: AppLabel> ExtractComponent<L> for MeshOutline {
     type QueryData = (Entity, &'static MeshOutline, &'static GlobalTransform);
 
     type QueryFilter = With<Mesh3d>;
@@ -205,12 +203,12 @@ pub struct ExtractedOutlines(MainEntityHashMap<ExtractedOutline>);
 /// inserted by `ExtractComponentPlugin`'s commands at a later sync point, which
 /// would leave this a frame behind — and bind groups built from stale
 /// appearances make `queue_outline`'s live keys miss.
-fn extract_outlines_to_resource(
+fn extract_outlines_to_resource<L: AppLabel>(
     mut extracted_outlines: ResMut<ExtractedOutlines>,
     outlines: Extract<
         Query<
-            <MeshOutline as ExtractComponent>::QueryData,
-            <MeshOutline as ExtractComponent>::QueryFilter,
+            <MeshOutline as ExtractComponent<L>>::QueryData,
+            <MeshOutline as ExtractComponent<L>>::QueryFilter,
         >,
     >,
 ) {
@@ -218,7 +216,7 @@ fn extract_outlines_to_resource(
 
     for item in outlines.iter() {
         let entity = item.0;
-        let Some(outline) = MeshOutline::extract_component(item) else {
+        let Some(outline) = <MeshOutline as ExtractComponent<L>>::extract_component(item) else {
             continue;
         };
         extracted_outlines
